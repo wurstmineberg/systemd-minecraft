@@ -32,10 +32,8 @@ use {
             self,
             File,
         },
-        traits::{
-            AsyncCommandOutputExt as _,
-            IoResultExt as _,
-        },
+        io::Annotate as _,
+        process::AsyncCommandOutputExt as _,
     },
 };
 #[cfg(unix)] use {
@@ -65,11 +63,12 @@ const WORLDS_DIR: &str = "/opt/wurstmineberg/world";
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(transparent)] Io(#[from] wheel::io::Error),
     #[error(transparent)] ParseInt(#[from] ParseIntError),
+    #[error(transparent)] Process(#[from] wheel::process::Error),
     #[error(transparent)] Json(#[from] serde_json::Error),
     #[error(transparent)] Rcon(#[from] rcon::Error),
     #[error(transparent)] Reqwest(#[from] reqwest::Error),
-    #[error(transparent)] Wheel(#[from] wheel::Error),
     #[error("minecraft_server.jar symlink pointing at unexpected target")]
     JarPath(PathBuf),
     #[error("no RCON password is configured for this world")]
@@ -214,7 +213,7 @@ impl World {
             .await
             .map(|status| status.success())
             .at_command("systemctl")
-            .map_err(Error::Wheel)
+            .map_err(Error::Io)
     }
 
     pub async fn ping(&self) -> craftping::Result<craftping::Response> {
@@ -356,7 +355,7 @@ impl World {
                         .ok_or_else(move || Error::JarPath(target))?
                 )
             }),
-            Err(wheel::Error::Io { inner, .. }) if inner.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(wheel::io::Error { inner, .. }) if inner.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
     }
@@ -385,7 +384,7 @@ impl fmt::Display for World {
 #[cfg(feature = "rocket")]
 #[derive(Debug, thiserror::Error)]
 pub enum WorldFromParamError {
-    #[error(transparent)] Wheel(#[from] wheel::Error),
+    #[error(transparent)] Io(#[from] wheel::io::Error),
     #[error("the directory for this world does not exist")]
     Missing,
     #[error("world name must only consist of ASCII letters/numbers/underscores")]

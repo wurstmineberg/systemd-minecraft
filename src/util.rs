@@ -6,7 +6,7 @@ use {
     },
     tokio_util::compat::FuturesAsyncReadCompatExt as _,
     url::Url,
-    wheel::traits::IoResultExt as _,
+    wheel::io::Annotate as _,
     crate::Error,
 };
 

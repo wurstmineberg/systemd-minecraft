@@ -49,4 +49,4 @@ wheel = { git = "https://github.com/fenhl/wheel" }
 
 [target.'cfg(unix)'.dependencies]
 crossbeam-channel = "0.5"
-signal-hook = "0.3"
+signal-hook = "0.4"
